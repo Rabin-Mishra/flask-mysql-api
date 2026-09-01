@@ -1,145 +1,476 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-  <title>Flask MySQL API</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flask REST API — live against RDS</title>
   <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+      --success: #10b981;
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     body {
-      font-family: sans-serif;
-      max-width: 600px;
-      margin: 40px auto;
-      padding: 0 20px;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+      animation: fadeDown 0.5s ease;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eef2ff;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: var(--success);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
     }
 
     h1 {
-      font-size: 20px;
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      margin-bottom: 6px;
     }
 
-    .row {
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 24px;
+      animation: fadeUp 0.5s ease 0.1s both;
+    }
+
+    /* Input row */
+    .input-row {
       display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
+      gap: 10px;
+      margin-bottom: 24px;
     }
 
-    input {
+    input[type="text"] {
       flex: 1;
-      padding: 8px;
+      padding: 12px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      transition: all 0.2s ease;
+      outline: none;
+      background: #f8fafc;
     }
 
-    button {
-      padding: 8px 14px;
+    input[type="text"]:focus {
+      border-color: var(--primary);
+      background: white;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
       cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    /* Table */
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 10px;
+      font-size: 14px;
     }
 
-    td,
+    thead {
+      background: #f1f5f9;
+    }
+
     th {
       text-align: left;
-      padding: 8px;
-      border-bottom: 1px solid #ddd;
-    }
-
-    .actions button {
-      padding: 4px 8px;
-      margin-right: 4px;
+      padding: 12px 16px;
+      font-weight: 600;
+      color: var(--muted);
       font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
 
+    td {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr {
+      transition: background 0.15s ease;
+      animation: fadeInRow 0.3s ease both;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .name-cell {
+      font-weight: 500;
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: white;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .btn-sm:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .btn-danger:hover {
+      background: #fef2f2;
+    }
+
+    /* Empty state */
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+    }
+
+    .empty-icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+
+    /* Status / Toast */
     .status {
+      margin-top: 16px;
       font-size: 13px;
-      color: #666;
-      margin-top: 10px;
+      color: var(--muted);
+      text-align: center;
+      min-height: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .status.success {
+      color: var(--success);
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    /* Animations */
+    @keyframes fadeDown {
+      from {
+        opacity: 0;
+        transform: translateY(-12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeInRow {
+      from {
+        opacity: 0;
+        transform: translateX(-8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.4;
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 480px) {
+      h1 {
+        font-size: 1.4rem;
+      }
+
+      .input-row {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .actions {
+        flex-direction: column;
+      }
     }
   </style>
 </head>
 
 <body>
-  <h1>Flask REST API — live against RDS</h1>
+  <div class="container">
+    <header>
+      <div class="badge">Live against RDS</div>
+      <h1>Flask REST API</h1>
+      <p class="subtitle">CRUD operations powered by Floci-emulated MySQL</p>
+    </header>
 
-  <div class="row">
-    <input id="nameInput" placeholder="Enter a name" />
-    <button onclick="addRecord()">Add</button>
+    <div class="card">
+      <div class="input-row">
+        <input id="nameInput" type="text" placeholder="Enter a name..." autocomplete="off" />
+        <button class="btn btn-primary" onclick="addRecord()">
+          <span>+</span> Add
+        </button>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th style="text-align:right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <!-- rows injected here -->
+          </tbody>
+        </table>
+      </div>
+
+      <div id="emptyState" class="empty" style="display:none">
+        <div class="empty-icon">📋</div>
+        <p>No records yet. Add your first one above.</p>
+      </div>
+
+      <div class="status" id="status"></div>
+    </div>
   </div>
-
-  <table id="table">
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>Name</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody id="tbody"></tbody>
-  </table>
-
-  <div class="status" id="status"></div>
 
   <script>
     const base = '';
 
     async function loadData() {
-      const res = await fetch(base + '/data');
-      const rows = await res.json();
-      const tbody = document.getElementById('tbody');
-      tbody.innerHTML = '';
-      rows.forEach(r => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>${r.id}</td>
-          <td><span id="name-${r.id}">${r.name}</span></td>
-          <td class="actions">
-            <button onclick="editRecord(${r.id})">Edit</button>
-            <button onclick="deleteRecord(${r.id})">Delete</button>
-          </td>`;
-        tbody.appendChild(tr);
-      });
-      setStatus(`${rows.length} record(s) loaded`);
+      try {
+        const res = await fetch(base + '/data');
+        const rows = await res.json();
+        const tbody = document.getElementById('tbody');
+        const empty = document.getElementById('emptyState');
+
+        tbody.innerHTML = '';
+
+        if (rows.length === 0) {
+          empty.style.display = 'block';
+          setStatus('0 records loaded');
+          return;
+        }
+
+        empty.style.display = 'none';
+
+        rows.forEach((r, i) => {
+          const tr = document.createElement('tr');
+          tr.style.animationDelay = `${i * 40}ms`;
+          tr.innerHTML = `
+            <td>${r.id}</td>
+            <td class="name-cell"><span id="name-${r.id}">${escapeHtml(r.name)}</span></td>
+            <td>
+              <div class="actions">
+                <button class="btn-sm" onclick="editRecord(${r.id})">Edit</button>
+                <button class="btn-sm btn-danger" onclick="deleteRecord(${r.id})">Delete</button>
+              </div>
+            </td>`;
+          tbody.appendChild(tr);
+        });
+
+        setStatus(`${rows.length} record${rows.length === 1 ? '' : 's'} loaded`, 'success');
+      } catch (err) {
+        setStatus('Failed to load data', 'error');
+      }
     }
 
-    function setStatus(msg) {
-      document.getElementById('status').textContent = msg;
+    function setStatus(msg, type = '') {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.className = 'status ' + type;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
     }
 
     async function addRecord() {
       const input = document.getElementById('nameInput');
       const name = input.value.trim();
-      if (!name) { setStatus('Enter a name first'); return; }
-      await fetch(base + '/insert_record', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name })
-      });
-      input.value = '';
-      loadData();
+      if (!name) {
+        setStatus('Please enter a name first', 'error');
+        input.focus();
+        return;
+      }
+
+      try {
+        await fetch(base + '/insert_record', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name })
+        });
+        input.value = '';
+        input.focus();
+        setStatus('Record added', 'success');
+        loadData();
+      } catch (err) {
+        setStatus('Failed to add record', 'error');
+      }
     }
 
     async function editRecord(id) {
       const span = document.getElementById(`name-${id}`);
       const newName = prompt('New name:', span.textContent);
       if (newName === null || !newName.trim()) return;
-      await fetch(base + `/data/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newName.trim() })
-      });
-      loadData();
+
+      try {
+        await fetch(base + `/data/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: newName.trim() })
+        });
+        setStatus('Record updated', 'success');
+        loadData();
+      } catch (err) {
+        setStatus('Failed to update', 'error');
+      }
     }
 
     async function deleteRecord(id) {
       if (!confirm('Delete this record?')) return;
-      await fetch(base + `/data/${id}`, { method: 'DELETE' });
-      loadData();
+
+      try {
+        await fetch(base + `/data/${id}`, { method: 'DELETE' });
+        setStatus('Record deleted', 'success');
+        loadData();
+      } catch (err) {
+        setStatus('Failed to delete', 'error');
+      }
     }
 
     document.getElementById('nameInput').addEventListener('keydown', e => {
       if (e.key === 'Enter') addRecord();
     });
 
+    // Initial load
     loadData();
   </script>
 </body>
