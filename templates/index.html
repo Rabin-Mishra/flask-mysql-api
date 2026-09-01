@@ -1,8 +1,147 @@
 <!DOCTYPE html>
 <html>
-<head><title>Flask MySQL API</title></head>
+
+<head>
+  <title>Flask MySQL API</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    h1 {
+      font-size: 20px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    input {
+      flex: 1;
+      padding: 8px;
+    }
+
+    button {
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    td,
+    th {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .actions button {
+      padding: 4px 8px;
+      margin-right: 4px;
+      font-size: 12px;
+    }
+
+    .status {
+      font-size: 13px;
+      color: #666;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
 <body>
-  <h1>Flask REST API is running</h1>
-  <p>Endpoints: /health, /create_table, /insert_record (POST), /data (GET), /data/&lt;id&gt; (DELETE, PATCH)</p>
+  <h1>Flask REST API — live against RDS</h1>
+
+  <div class="row">
+    <input id="nameInput" placeholder="Enter a name" />
+    <button onclick="addRecord()">Add</button>
+  </div>
+
+  <table id="table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+
+  <div class="status" id="status"></div>
+
+  <script>
+    const base = '';
+
+    async function loadData() {
+      const res = await fetch(base + '/data');
+      const rows = await res.json();
+      const tbody = document.getElementById('tbody');
+      tbody.innerHTML = '';
+      rows.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.id}</td>
+          <td><span id="name-${r.id}">${r.name}</span></td>
+          <td class="actions">
+            <button onclick="editRecord(${r.id})">Edit</button>
+            <button onclick="deleteRecord(${r.id})">Delete</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+      setStatus(`${rows.length} record(s) loaded`);
+    }
+
+    function setStatus(msg) {
+      document.getElementById('status').textContent = msg;
+    }
+
+    async function addRecord() {
+      const input = document.getElementById('nameInput');
+      const name = input.value.trim();
+      if (!name) { setStatus('Enter a name first'); return; }
+      await fetch(base + '/insert_record', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+      });
+      input.value = '';
+      loadData();
+    }
+
+    async function editRecord(id) {
+      const span = document.getElementById(`name-${id}`);
+      const newName = prompt('New name:', span.textContent);
+      if (newName === null || !newName.trim()) return;
+      await fetch(base + `/data/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newName.trim() })
+      });
+      loadData();
+    }
+
+    async function deleteRecord(id) {
+      if (!confirm('Delete this record?')) return;
+      await fetch(base + `/data/${id}`, { method: 'DELETE' });
+      loadData();
+    }
+
+    document.getElementById('nameInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addRecord();
+    });
+
+    loadData();
+  </script>
 </body>
+
 </html>
